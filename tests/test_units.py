@@ -398,3 +398,23 @@ def test_what_an_image_says_about_itself():
     assert version_hint({"Env": ["NGINX_VERSION=1.30.2"], "Labels": None}, "library/nginx")[0] == "1.30.2"
     assert version_hint({"Labels": {"org.opencontainers.image.version": "v3.8.3"}}, "traefik")[0] == "3.8.3"
     assert version_hint({"Labels": {"org.opencontainers.image.version": "main"}}, "x") is None
+
+
+def test_github_is_not_asked_twice(engine, monkeypatch):
+    e, asked = engine, []
+
+    def ask(repo, token):
+        asked.append(repo)
+        if len(asked) > 2:
+            raise Fail("GitHub answered 403")
+        return {"1.0.0": {"date": None, "url": None, "notes": "x"}}
+
+    monkeypatch.setattr(sources, "github_releases", ask)
+    c = {"github": "a/b", "title": "A"}
+    assert e.releases(c, "1.0.0") == e.releases(c, "1.0.0") and len(asked) == 1
+    old = e.store.get("github:a/b")
+    e.store.put("github:a/b", {**old, "at": "2026-01-01T00:00:00+00:00"})
+    e.releases(c, "1.0.0")
+    assert len(asked) == 2
+    e.store.put("github:a/b", {**old, "at": "2026-01-01T00:00:00+00:00"})
+    assert "1.0.0" in e.releases(c, "1.0.0") and len(asked) == 3  # better old notes than none

@@ -144,13 +144,27 @@ class Engine:
             raise Fail("it does not tell its version")
         return m[1], None, since
 
-    def releases(self, conf):
+    def releases(self, conf, newest=None):
+        """The release notes. GitHub allows only 60 questions an hour, so its answers are kept for a while."""
         if not conf.get("github"):
             return {}
+        key = f"github:{conf['github']}"
+        kept = self.store.get(key)
+        age = now() - when(kept["at"]) if kept else None
+        if kept and age < dt.timedelta(hours=5 if newest in kept["releases"] else 0.2):
+            return kept["releases"]
         token = None
         if self.conf.github_token_file:
             token = pathlib.Path(self.conf.github_token_file).read_text().strip()
-        return sources.github_releases(conf["github"], token)
+        try:
+            found = sources.github_releases(conf["github"], token)
+        except Exception as e:
+            if not kept:
+                raise
+            self.say(f"older release notes for {conf['title']}: {words(e)}")
+            return kept["releases"]
+        self.store.put(key, {"at": iso(now()), "releases": found})
+        return found
 
     def look_up(self, sid):
         """Finds the current version and everything newer, and remembers it."""
@@ -164,7 +178,7 @@ class Engine:
             tags = sources.image_versions(repo, conf["tag"], conf.get("only"))
         rel = {}
         try:
-            rel = self.releases(conf)
+            rel = self.releases(conf, max(tags, key=versions.key, default=None))
         except Exception as e:
             self.say(f"{sid}: no release notes this time: {words(e)}")
         if watch:

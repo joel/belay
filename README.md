@@ -32,7 +32,7 @@ Then open http://127.0.0.1:8080.
 1. **Look.** Belay asks the registries for new versions every few hours. It waits three days, so that others find the bad releases.
 2. **Read.** For a major version, Claude Code can read the release notes, write a short summary and propose the migration
    steps. This is optional. Without it, major versions wait for you.
-3. **Try.** The new version starts on a copy of the service and its data. Your service freezes for the moment the copying takes, usually less than a second.
+3. **Try.** The new version starts on a copy of the service and its data. Your service freezes while its data is copied. For a small one that is a second or two.
    If the copy does not work, nothing else happens.
 4. **Back up.** The service stops, and its data goes into an archive with a checksum.
 5. **Update and check.** The new version starts. It must answer, stay up, keep its log clean, and still have all its rows or files.
