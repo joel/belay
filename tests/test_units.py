@@ -418,3 +418,25 @@ def test_github_is_not_asked_twice(engine, monkeypatch):
     assert len(asked) == 2
     e.store.put("github:a/b", {**old, "at": "2026-01-01T00:00:00+00:00"})
     assert "1.0.0" in e.releases(c, "1.0.0") and len(asked) == 3  # better old notes than none
+
+
+def test_an_engine_that_stops_halfway_is_offline():
+    import socket
+    import tempfile
+    import threading
+
+    from belay import api
+
+    path = tempfile.mkdtemp(prefix="belay-") + "/s"  # the path of a socket must be short
+    with socket.socket(socket.AF_UNIX) as s:
+        s.bind(path)
+        s.listen(1)
+
+        def stop_halfway():
+            c, _ = s.accept()
+            c.recv(1000)
+            c.close()
+
+        threading.Thread(target=stop_halfway, daemon=True).start()
+        with pytest.raises(ConnectionError):
+            api.call(path, "overview", timeout=5)

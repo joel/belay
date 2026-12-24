@@ -368,4 +368,7 @@ def call(path, do, timeout=60, **a):
         s.connect(str(path))
         s.sendall(json.dumps({"do": do, **a}).encode() + b"\n")
         with s.makefile("rb") as f:
-            return json.loads(f.readline() or b'{"ok": false, "error": "no answer"}')
+            line = f.readline()
+    if not line:  # the engine stopped halfway, usually for a restart
+        raise ConnectionResetError("the engine closed the line")
+    return json.loads(line)
