@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Belay</title>
+  <meta name="theme-color" content="#dfe7ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1a2c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/signika.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/belay.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the services</a>
+  <header class="top">
+    <a class="brand" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="/static/icon.svg#mark"></use></svg><span>Belay</span></a>
+    <span id="box" class="box"></span>
+    <div id="tools" class="tools"></div>
+  </header>
+  <main id="main" tabindex="-1"><p class="loading">Looking at your services…</p></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="dialog" class="dialog"></dialog>
+  <noscript><p class="loading">Belay needs JavaScript.</p></noscript>
+</body>
+</html>

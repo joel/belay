@@ -1,0 +1,66 @@
+# Copy this to belay.yml. "belay config" checks it and tells you what is missing.
+box: homeserver # the name in the page and in messages
+
+schedule:
+  time: "10:30" # updates start at this time, when somebody is awake to notice
+  days: [mon, tue, wed, thu, fri, sat, sun]
+  wait_days: 3 # let others find the bad releases
+  quiet: ["02:00-06:00"] # nothing starts now, for example because of your backups
+
+# Every result, good or bad. All of this is optional.
+notify:
+  ntfy: { url: https://ntfy.sh/choose-a-long-secret-name }
+  # telegram: { token_file: /etc/belay/telegram-token, chat: "123456" }
+  # webhook: { url: https://example.org/hook }
+
+# Claude Code reads the release notes of major versions. Without it, major versions wait for you.
+# agent: { command: /usr/local/bin/claude }
+
+services:
+  # An app with a database.
+  tasks:
+    title: Tasks
+    about: To-do lists for the family
+    link: https://tasks.example.org
+    dir: /srv/apps/tasks # the folder of compose.yaml
+    mode: auto # auto = by itself, manual = only when you press the button, watch = only show the versions
+    update: [vikunja] # the compose services that carry the version
+    with: [db] # stopped and started together with it
+    data: [./files, "volume:db"] # everything it writes. Belay refuses to start when something is missing here
+    github: go-vikunja/vikunja # where the release notes are
+    check: { url: "http://127.0.0.1:3456/api/v1/info", contains: version }
+    counts: # numbers that may never fall during an update
+      - in: db
+        what: the number of tasks
+        run: [psql, -U, vikunja, -Atc, "select count(*) from tasks"]
+
+  # The database of that app. Only 17.x, because a new major version of Postgres needs a dump and a restore.
+  tasks-db:
+    title: Postgres for Tasks
+    dir: /srv/apps/tasks
+    mode: auto
+    update: [db]
+    with: [vikunja]
+    tag: "{v}-alpine"
+    only: '^17\.'
+    data: [./files, "volume:db"]
+    check: { url: "http://127.0.0.1:3456/api/v1/info", contains: version }
+
+  # Something that stores nothing.
+  proxy:
+    title: Traefik
+    dir: /srv/apps/proxy
+    mode: auto
+    update: [traefik]
+    data: none
+    github: traefik/traefik
+    check: { url: "http://127.0.0.1:8081/ping", log_fail: '\bERR\b' }
+
+  # Only shown, with a link to its release notes.
+  home-assistant:
+    title: Home Assistant
+    mode: watch
+    why: It is updated by hand, after reading the notes.
+    current: { container: homeassistant }
+    image: ghcr.io/home-assistant/home-assistant
+    github: home-assistant/core

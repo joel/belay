@@ -1,0 +1,25 @@
+# The engine straight on the server, instead of in a container. See docs/install.md in the repository.
+[Unit]
+Description=Belay, careful updates for Docker Compose services
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+# This user must be in the docker group. That makes it as powerful as root, so give it to nothing else.
+User=belay
+ExecStart=/opt/belay/bin/belay engine
+Environment=BELAY_CONFIG=/etc/belay/belay.yml
+Restart=always
+RestartSec=10
+# Ask only the engine to stop, and give a running update the time to finish.
+KillMode=mixed
+TimeoutStopSec=15min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

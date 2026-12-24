@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ "Set up Belay" if page == "setup" else "Belay" }}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/belay.css">
+</head>
+<body class="door">
+  <main>
+    <h1 class="sign sign-door">Belay</h1>
+    <form method="post" class="door-form">
+      {% if error %}<p class="door-error" role="alert">{{ error }}</p>{% endif %}
+      {% if page == "setup" %}
+      <p>Choose the password for this page. The setup code proves that you have access to the server. Read it there with:</p>
+      <pre>docker exec belay-web belay setup-code</pre>
+      <label>Setup code <input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus></label>
+      <label>New password <input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="200" required aria-describedby="rule"></label>
+      <p id="rule" class="hint">At least 10 characters.</p>
+      <label>New password again <input type="password" name="again" autocomplete="new-password" required></label>
+      <button class="button button-main">Set password</button>
+      {% else %}
+      <label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <button class="button button-main">Sign in</button>
+      {% endif %}
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "belay-updates"
+description = "Careful updates for Docker Compose services: tried on a copy, backed up, checked, and taken back when they fail."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dynamic = ["version"]
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+web = ["Flask>=3", "waitress>=3"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+belay = "belay.cli:main"
+
+[tool.setuptools]
+packages = ["belay", "belay.web"]
+
+[tool.setuptools.package-data]
+belay = ["prompts/*.md", "web/static/*", "web/templates/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "belay.__version__" }
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501", "E731", "B905", "E741"]
