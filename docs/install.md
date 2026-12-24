@@ -18,9 +18,9 @@ Choose this when you want Claude Code to read the release notes, or when you pre
 ```sh
 sudo useradd --system --create-home --home-dir /var/lib/belay --groups docker belay
 sudo python3 -m venv /opt/belay
-sudo /opt/belay/bin/pip install git+https://github.com/joel/belay@v0.1.0
+sudo /opt/belay/bin/pip install git+https://github.com/joel/belay@v0.1.1
 sudo install -d /etc/belay && sudo nano /etc/belay/belay.yml
-sudo curl -fsSL https://raw.githubusercontent.com/joel/belay/v0.1.0/deploy/belay.service -o /etc/systemd/system/belay.service
+sudo curl -fsSL https://raw.githubusercontent.com/joel/belay/v0.1.1/deploy/belay.service -o /etc/systemd/system/belay.service
 sudo systemctl enable --now belay
 ```
 

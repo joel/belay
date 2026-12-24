@@ -440,3 +440,31 @@ def test_an_engine_that_stops_halfway_is_offline():
         threading.Thread(target=stop_halfway, daemon=True).start()
         with pytest.raises(ConnectionError):
             api.call(path, "overview", timeout=5)
+
+
+def test_the_engine_knows_its_own_container(tmp_path):
+    from belay.stack import own_container
+
+    me, other = "a" * 64, "b" * 64
+    f = tmp_path / "mountinfo"
+    f.write_text(
+        "36 35 0:33 / / rw - overlay overlay rw\n"
+        f"41 36 8:1 /var/lib/docker/containers/{me}/resolv.conf /etc/resolv.conf rw,relatime - ext4 /dev/sda1 rw\n"
+        f"42 36 8:1 /var/lib/docker/containers/{me}/hostname /etc/hostname rw,relatime - ext4 /dev/sda1 rw\n"
+    )
+    assert own_container(f) == me
+    f.write_text(f"90 30 0:50 / /var/lib/docker/containers/{other}/mounts/shm rw - tmpfs shm rw\n")
+    assert own_container(f) is None  # on the server itself, where the containers' own mounts are visible
+    assert own_container(tmp_path / "nothing") is None
+
+
+def test_the_documents_name_this_version():
+    import pathlib
+    import re
+
+    from belay import __version__
+
+    root = pathlib.Path(__file__).parent.parent
+    for name in ("README.md", "compose.yaml", "docs/install.md"):
+        found = re.findall(r"joel/belay(?::|@v|/v)(\d+\.\d+\.\d+)", (root / name).read_text())
+        assert found and set(found) == {__version__}, name

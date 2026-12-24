@@ -22,7 +22,7 @@ come back, and you get a message. In climbing, the belay is the rope that holds 
 Look around in a demo with invented services. It needs no settings and touches nothing:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/joel/belay:0.1.0 demo
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/joel/belay:0.1.1 demo
 ```
 
 Then open http://127.0.0.1:8080.

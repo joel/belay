@@ -6,7 +6,7 @@
 name: belay
 services:
   engine:
-    image: ghcr.io/joel/belay:0.1.0
+    image: ghcr.io/joel/belay:0.1.1
     container_name: belay-engine
     command: engine
     restart: unless-stopped
@@ -21,7 +21,7 @@ services:
       - /srv/apps:/srv/apps
 
   web:
-    image: ghcr.io/joel/belay:0.1.0
+    image: ghcr.io/joel/belay:0.1.1
     container_name: belay-web
     command: web
     restart: unless-stopped

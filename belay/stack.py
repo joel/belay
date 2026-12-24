@@ -16,6 +16,8 @@ from .util import Fail, Refuse, redact, sh, write_private
 
 OVERRIDE = "docker-compose.override.yml"
 MARK = "# Written by Belay"
+# Docker mounts these files of its own into every container. The path on the server names the container.
+OWN_ID = re.compile(r" \S*/containers/([0-9a-f]{64})/\S+ /etc/(?:hostname|hosts|resolv\.conf) ")
 DEFAULT_FILES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
 OTHER_OVERRIDES = ("compose.override.yml", "compose.override.yaml", "docker-compose.override.yaml")
 # Settings a copy may take over from the live service. Anything else is left out or refused.
@@ -47,6 +49,15 @@ COPY_KEYS = {
     "secrets",
 }
 UNSAFE_CAPS = {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_MODULE", "SYS_RAWIO", "SYS_PTRACE", "BPF", "DAC_READ_SEARCH"}
+
+
+def own_container(mountinfo="/proc/self/mountinfo"):
+    """The id of the container that Belay itself runs in, or None on a plain server."""
+    try:
+        m = OWN_ID.search(pathlib.Path(mountinfo).read_text())
+    except OSError:
+        return None
+    return m[1] if m else None
 
 
 class Docker:
@@ -409,6 +420,7 @@ class Live(Stack):
                     raise Refuse(
                         f"{s} writes to the same data; list it under 'with' so that it is stopped for the backup"
                     )
+        mine.add(own_container())  # the engine sees the folders of all services, but writes there only in its own steps
         for name, (cid, sources) in self.docker.writers().items():
             hit = next((x for x in sources if cid not in mine and overlaps(x, self.data)), None)
             if hit:
