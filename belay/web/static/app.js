@@ -59,7 +59,7 @@ const names = (list) => (list.length < 2 ? list.join("") : list.slice(0, -1).joi
 function why(s) {
   const n = s.next;
   if (s.status === "held") return s.held.why;
-  if (s.status === "waits") return n.review ? n.review.summary : n.blocked === "manual" ? "You update this one yourself." : "A new major version. Read what changes, then decide.";
+  if (s.status === "waits") return { manual: "This one is only updated when you press the button.", review: "The release notes ask for something that Belay does not do by itself. Read them, then decide." }[n.blocked] || "A new major version. Read what changes, then decide.";
   if (s.status === "new") return s.error || "Belay does not look after it yet.";
   return "";
 }

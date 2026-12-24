@@ -16,4 +16,4 @@ steps, only what the notes require for this setup, usually none:
 - remove_env {service, name}
 - run {service, command}: a command declared in case.json, by its name. It runs with the new version before the service starts.
 
-summary: 2 to 4 short plain sentences for the owner: what changes for them, and what you decided. changes: one plain line per change that matters here, at most 6. No marketing, no markdown.
+summary: 2 to 4 short plain sentences for the owner: what changes for them, and what they should know. For a hold, say what stands in the way. Do not speak about yourself or your decision. changes: one plain line per change that matters here, at most 6. No marketing, no markdown.

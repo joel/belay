@@ -214,6 +214,9 @@ class Engine:
                 )
                 keep.add((version, fresh))
         self.store.forget_versions(sid, keep)
+        was = self.store.service(sid)
+        if (was.get("version"), was.get("digest")) == (version, digest):
+            since = was.get("since")  # a new container is not a new version
         self.store.set_service(sid, version=version, digest=digest, since=since, checked=iso(now()), error=None)
 
     def check(self, only=None):
