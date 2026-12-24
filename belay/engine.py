@@ -358,6 +358,8 @@ class Engine:
             return
         for sid, conf in self.conf.services.items():
             p = self.plan(sid) if conf["mode"] != "watch" else None
+            if p and conf.get("github") and not self.store.get(f"github:{conf['github']}"):
+                continue  # GitHub did not answer yet; without its notes there is nothing to read
             if p and p["major"] and not p["review"] and not self.store.get(f"review-tried:{sid}:{p['version']}"):
                 self.try_queue(sid, "review", p)
 
