@@ -1,3 +1,4 @@
+import datetime
 import json
 import threading
 
@@ -456,6 +457,48 @@ def test_the_engine_knows_its_own_container(tmp_path):
     f.write_text(f"90 30 0:50 / /var/lib/docker/containers/{other}/mounts/shm rw - tmpfs shm rw\n")
     assert own_container(f) is None  # on the server itself, where the containers' own mounts are visible
     assert own_container(tmp_path / "nothing") is None
+
+
+def watched(monkeypatch, *looks):
+    """A stack whose one container shows these (restarts, seconds it runs) one after the other, then the last for ever."""
+    clock, looks = [1_800_000_000.0], list(looks)
+    monkeypatch.setattr(stack.time, "time", lambda: clock[0])
+    monkeypatch.setattr(stack.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    s = object.__new__(stack.Stack)
+    s.conf, s.update = {"check": {}, "counts": []}, ["db"]
+    s.last_words = lambda c: "its last words"
+    started = {}
+
+    def containers():
+        n, up = looks.pop(0) if len(looks) > 1 else looks[0]
+        at = started.setdefault(n, clock[0] - up)  # it starts again only when the number goes up
+        at = datetime.datetime.fromtimestamp(at, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
+        return {"app": {"Id": "x", "RestartCount": n, "State": {"Running": True, "ExitCode": 0, "StartedAt": at}}}
+
+    s.containers = containers
+    return s
+
+
+def test_a_rough_start_long_ago_is_forgotten(monkeypatch):
+    assert watched(monkeypatch, (6, 3 * 86400)).healthy(None, 60, 3) == []
+    assert watched(monkeypatch, (40, 3 * 86400)).healthy(None, 60, 3) == []
+
+
+def test_a_crash_loop_is_still_seen(monkeypatch):
+    # between two crashes it looks well, and the check before an update is short
+    with pytest.raises(Fail, match="restarted 9 times"):
+        watched(monkeypatch, (9, 5)).healthy(None, 60, 3)
+    # it restarts while we wait for it: no use in waiting any longer
+    s = watched(monkeypatch, *[(n, 1) for n in range(6, 13)])
+    with pytest.raises(stack.Final, match="keeps restarting"):
+        s.healthy(None, 600, 3)
+    # one restart while being watched is one too many
+    with pytest.raises(Fail, match="while being watched"):
+        watched(monkeypatch, (0, 500), (1, 0)).healthy(None, 60, 3)
+
+
+def test_a_rough_start_just_now_gets_time_to_settle(monkeypatch):
+    assert watched(monkeypatch, (6, 5)).healthy(None, 600, 3) == []
 
 
 def test_the_documents_name_this_version():
