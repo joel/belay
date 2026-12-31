@@ -4,6 +4,7 @@ A copy never touches the live service: every writable mount points at copied dat
 it publishes no port. If that cannot be guaranteed, Belay refuses."""
 
 import copy as copylib
+import datetime
 import json
 import os
 import pathlib
@@ -20,6 +21,7 @@ MARK = "# Written by Belay"
 OWN_ID = re.compile(r" \S*/containers/([0-9a-f]{64})/\S+ /etc/(?:hostname|hosts|resolv\.conf) ")
 DEFAULT_FILES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
 OTHER_OVERRIDES = ("compose.override.yml", "compose.override.yaml", "docker-compose.override.yaml")
+MANY, SETTLED = 6, 120  # so many restarts are a crash loop, unless the container has run for so many seconds since
 # Settings a copy may take over from the live service. Anything else is left out or refused.
 COPY_KEYS = {
     "image",
@@ -258,17 +260,23 @@ class Stack:
         if c.get("contains") and c["contains"] not in body:
             raise Fail(f"the answer of {c['url']} does not contain '{c['contains']}'")
 
-    def look(self, started=None):
-        """Raises Fail when something is wrong right now. fatal=True on the error means waiting will not help."""
-        seen = {}
+    def look(self, before=None):
+        """Raises Fail when something is wrong right now, and Final when waiting will not help.
+        before: the restarts each container had when the watching began. Docker keeps that number for as long as the
+        container runs, so a rough start weeks ago says nothing about today."""
+        before, seen = {} if before is None else before, {}
         for s, c in self.containers().items():
             if not c:
                 raise Fail(f"{s} has no container")
             st = c["State"]
-            if c["RestartCount"] >= 6:
+            restarts = c["RestartCount"]
+            if restarts - before.setdefault(c["Id"], restarts) >= MANY:
                 raise Final(f"{s} keeps restarting: {self.last_words(c)}")
             if st.get("Restarting") or not st["Running"]:
                 raise Fail(f"{s} is not running (exit {st['ExitCode']}): {self.last_words(c)}")
+            up = time.time() - datetime.datetime.fromisoformat(st["StartedAt"]).timestamp()
+            if restarts >= MANY and up < SETTLED:  # a slow crash loop looks well between two crashes
+                raise Fail(f"{s} restarted {restarts} times and runs for less than {SETTLED} s: {self.last_words(c)}")
             health = (st.get("Health") or {}).get("Status", "none")
             if health not in ("none", "healthy"):
                 raise Fail(f"{s} reports {health}")
@@ -307,10 +315,10 @@ class Stack:
 
     def healthy(self, base=None, ready=600, stable=60, say=lambda text: None):
         """Waits until all is well, then watches that it stays well."""
-        end, last = time.time() + ready, ""
+        end, last, before = time.time() + ready, "", {}
         while True:
             try:
-                first = self.look()
+                first = self.look(before)
                 break
             except Final:
                 raise
@@ -323,7 +331,7 @@ class Stack:
                 time.sleep(3)
         say(f"it answers; watching it for {stable} s")
         time.sleep(stable)
-        if self.look() != first:
+        if self.look(before) != first:
             raise Fail("it restarted while being watched")
         numbers = self.count()
         for c, was, is_ in zip(self.conf["counts"], base or numbers, numbers):
